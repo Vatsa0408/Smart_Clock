@@ -5,7 +5,7 @@ import '../../../shared/ui.dart';
 import '../../sensor/sensor_bloc.dart';
 import '../device_battery_bloc.dart';
 
-const _hot = Color(0xFFF44336);
+const _hot = Color(0xFFF44336), _care = Color(0xFFFFC107);
 
 /// Tablet battery (and overheat badge) and averaged sensor battery.
 class BatteryRow extends StatelessWidget {
@@ -23,6 +23,11 @@ class BatteryRow extends StatelessWidget {
               if (state.overheat) ...[
                 const Icon(Icons.thermostat, color: _hot, size: 22),
                 Text('${state.tempC?.round() ?? '!'}°C', style: flex(20, 600, _hot)),
+                const SizedBox(width: 16),
+              ],
+              if (state.care) ...[
+                const Icon(Icons.eco, color: _care, size: 22),
+                Text('Unplug for a while', style: flex(20, 600, _care)),
                 const SizedBox(width: 16),
               ],
               if (state.level != null)

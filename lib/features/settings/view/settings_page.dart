@@ -1,12 +1,18 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../calendar/calendar_bloc.dart';
 import '../../diagnostics/diagnostics_bloc.dart';
+import '../../messages/messages_bloc.dart';
 import '../../now_playing/now_playing_bloc.dart';
+import '../../sensor/sensor_bloc.dart';
+import '../../sensor/sensor_store.dart';
 import '../settings_bloc.dart';
+import 'place_picker.dart';
 
 /// Hidden settings. Closes itself after 2 minutes without a touch, so it never hides the clock.
 class SettingsPage extends StatefulWidget {
@@ -18,23 +24,27 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   Timer? _idle;
+  late final SettingsBloc _settings;
 
   void _restart() {
     _idle?.cancel();
     _idle = Timer(const Duration(minutes: 2), () {
-      if (mounted) Navigator.of(context).maybePop();
+      // The phone form needs the page open: stay while the config server runs.
+      if (mounted && _settings.state.configUrl.isEmpty) Navigator.of(context).maybePop();
     });
   }
 
   @override
   void initState() {
     super.initState();
+    _settings = context.read<SettingsBloc>();
     _restart();
   }
 
   @override
   void dispose() {
     _idle?.cancel();
+    _settings.add(const SettingsPhoneConfigStopped());
     super.dispose();
   }
 
@@ -49,6 +59,128 @@ class _SettingsPageState extends State<SettingsPage> {
     return t == null ? null : t.hour * 60 + t.minute;
   }
 
+  /// MAC and bindkey dialog. The stored key is never shown; an empty key field keeps it.
+  Future<void> _editSensor(BuildContext context, RoomSensor r) async {
+    final sensors = context.read<SensorBloc>();
+    final mac = TextEditingController(text: r.mac), key = TextEditingController();
+    final ok = await showDialog<bool?>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          final macOk = isMac(mac.text);
+          final keyOk = key.text.isEmpty ? r.configured : isBindkey(key.text);
+          return AlertDialog(
+            title: Text(r.name),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: mac,
+                  decoration: const InputDecoration(labelText: 'MAC (A4:C1:38:..)'),
+                  onChanged: (_) => set(() {}),
+                ),
+                TextField(
+                  controller: key,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: r.configured ? 'Bindkey (empty keeps current)' : 'Bindkey (32 hex)',
+                  ),
+                  onChanged: (_) => set(() {}),
+                ),
+              ],
+            ),
+            actions: [
+              if (r.configured) TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Remove')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(
+                onPressed: macOk && keyOk ? () => Navigator.pop(ctx, true) : null,
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok == null) return;
+    sensors.add(SensorConfigSaved(r.name, ok ? mac.text.trim() : '', ok ? key.text.trim() : ''));
+  }
+
+  /// Secret iCal URL dialog. The stored URL is never shown; Save with an empty field removes the calendar.
+  Future<void> _editCalendar(BuildContext context) async {
+    final cal = context.read<CalendarBloc>();
+    final url = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Calendar'),
+        content: TextField(
+          controller: url,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Secret iCal address (https:// or webcal://)'),
+        ),
+        actions: [
+          if (cal.state.configured) TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok == null) return;
+    final u = url.text.trim();
+    if (ok && !RegExp(r'^(https|webcal)://', caseSensitive: false).hasMatch(u)) return;
+    cal.add(CalendarUrlSaved(ok ? u : ''));
+  }
+
+  /// ntfy topic URL + token dialog. Stored values are never shown; Save with an empty URL removes the topic.
+  Future<void> _editMessages(BuildContext context) async {
+    final msgs = context.read<MessagesBloc>();
+    final url = TextEditingController(), token = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: const Text('Messages (ntfy)'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: url,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Topic URL (https://ntfy.sh/<long-random-topic>)'),
+                onChanged: (_) => set(() {}),
+              ),
+              TextField(
+                controller: token,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Access token (optional)'),
+              ),
+              TextButton(
+                onPressed: () => set(() => url.text = 'https://ntfy.sh/${_topic()}'),
+                child: const Text('Generate random topic'),
+              ),
+            ],
+          ),
+          actions: [
+            if (msgs.state.configured) TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Remove')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: RegExp(r'^https://', caseSensitive: false).hasMatch(url.text.trim()) ? () => Navigator.pop(ctx, true) : null,
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == null) return;
+    msgs.add(MessagesConfigSaved(ok ? url.text.trim() : '', ok ? token.text.trim() : null));
+  }
+
+  /// 24 random base32 characters.
+  static String _topic() {
+    final r = Random.secure();
+    return String.fromCharCodes([for (var i = 0; i < 24; i++) 'abcdefghijklmnopqrstuvwxyz234567'.codeUnitAt(r.nextInt(32))]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<SettingsBloc>();
@@ -59,6 +191,86 @@ class _SettingsPageState extends State<SettingsPage> {
         body: BlocBuilder<SettingsBloc, SettingsState>(
           builder: (context, s) => ListView(
             children: [
+              const _Header('Places'),
+              ListTile(
+                title: const Text('Home city (weather)'),
+                subtitle: Text(s.homeLabel),
+                onTap: () async {
+                  final p = await pickPlace(context, needsZone: false);
+                  if (p != null) bloc.add(SettingsHomePlaceSet(p));
+                },
+              ),
+              ListTile(
+                title: const Text('Second city (world clock)'),
+                subtitle: Text(s.worldLabel),
+                onTap: () async {
+                  final p = await pickPlace(context, needsZone: true);
+                  if (p != null) bloc.add(SettingsWorldPlaceSet(p));
+                },
+              ),
+              const _Header('Calendar'),
+              BlocBuilder<CalendarBloc, CalendarState>(
+                builder: (context, c) => ListTile(
+                  title: Text(c.configured ? 'Calendar address set' : 'Add calendar (secret iCal address)'),
+                  onTap: () => _editCalendar(context),
+                ),
+              ),
+              const _Header('Messages'),
+              BlocBuilder<MessagesBloc, MessagesState>(
+                builder: (context, m) => Column(
+                  children: [
+                    ListTile(
+                      title: Text(m.configured ? 'ntfy topic set${m.connected ? ' · connected' : ''}' : 'Add ntfy topic'),
+                      onTap: () => _editMessages(context),
+                    ),
+                    for (final x in m.messages.reversed.take(5))
+                      ListTile(dense: true, title: Text(x.title == null ? x.body : '${x.title}: ${x.body}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ],
+                ),
+              ),
+              const _Header('Configure from phone'),
+              ListTile(
+                title: Text(s.configUrl.isEmpty ? 'Start (phone must be on the same Wi-Fi)' : s.configUrl),
+                subtitle: s.configUrl.isEmpty ? null : const Text('Open this address on your phone. Plain HTTP; stops after one save or 5 min. Tap to stop.'),
+                onTap: () => bloc.add(s.configUrl.isEmpty ? const SettingsPhoneConfigStarted() : const SettingsPhoneConfigStopped()),
+              ),
+              const _Header('Sensors'),
+              BlocBuilder<SensorBloc, SensorState>(
+                builder: (context, n) => Column(
+                  children: [
+                    for (final r in n.rooms)
+                      ListTile(
+                        title: Text(r.name),
+                        subtitle: Text(r.configured ? '${r.mac} · key set' : 'Not configured'),
+                        onTap: () => _editSensor(context, r),
+                      ),
+                    for (final r in n.rooms)
+                      ListTile(
+                        title: Text('${r.name} calibration'),
+                        subtitle: Text(
+                          '${s.offsetFor(r.name).$1.toStringAsFixed(1)} °C · ${s.offsetFor(r.name).$2.round()} % RH',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (lbl, dT, dH) in [('T-', -.1, 0.0), ('T+', .1, 0.0), ('H-', 0.0, -1.0), ('H+', 0.0, 1.0)])
+                              TextButton(
+                                onPressed: () => bloc.add(
+                                  SettingsSensorOffsetSet(r.name, s.offsetFor(r.name).$1 + dT, s.offsetFor(r.name).$2 + dH),
+                                ),
+                                child: Text(lbl),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SwitchListTile(
+                title: const Text('Fahrenheit'),
+                value: s.fahrenheit,
+                onChanged: (v) => bloc.add(SettingsFahrenheitToggled(v)),
+              ),
               const _Header('Night'),
               ListTile(
                 title: const Text('Start'),

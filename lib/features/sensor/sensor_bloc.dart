@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 
@@ -13,7 +14,12 @@ part 'sensor_state.dart';
 
 class SensorBloc extends HydratedBloc<SensorEvent, SensorState> {
   SensorBloc(this._store, {this.retryBase = const Duration(seconds: 30)}) : super(const SensorState()) {
-    on<SensorRequested>(_onRequested);
+    on<SensorRequested>(_onRequested, transformer: restartable()); // a re-run cancels the running scan
+    on<SensorConfigSaved>((e, _) async {
+      if (e.mac.isNotEmpty && !(isMac(e.mac) && (e.key.isEmpty || isBindkey(e.key)))) return; // the form validates first
+      await _store.saveConfig(e.room, e.mac, e.key);
+      add(const SensorRequested());
+    });
   }
 
   final SensorStore _store;
@@ -28,6 +34,7 @@ class SensorBloc extends HydratedBloc<SensorEvent, SensorState> {
   }
 
   Future<void> _onRequested(SensorRequested e, Emitter<SensorState> emit) async {
+    _retry?.cancel();
     final config = await _store.loadConfig();
     final rooms = [for (final r in state.rooms) r.withConfig(config[r.name])];
     emit(SensorState(rooms: rooms));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/ui.dart';
+import '../../clock/clock_bloc.dart';
 import '../timers_bloc.dart';
 
 class TimersPanel extends StatelessWidget {
@@ -50,6 +51,9 @@ class _Timers extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<TimersBloc>();
     final timers = context.select((TimersBloc b) => b.state.timers);
+    final ringing = context.select((TimersBloc b) => b.state.ringing);
+    context.select((ClockBloc b) => b.state.now.second); // mm:ss rebuilds from the clock ticks
+    final now = DateTime.now();
     final full = timers.length >= TimersState.maxTimers;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,17 +64,17 @@ class _Timers extends StatelessWidget {
               crossAxisCount: 2,
               mainAxisSpacing: 14,
               crossAxisSpacing: 14,
-              mainAxisExtent: 112,
+              mainAxisExtent: 96,
             ),
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
             children: [
-              for (final m in [5, 10, 15, 30])
+              for (final m in [1, 3, 5, 10, 15, 30])
                 Btn(
                   onTap: full ? null : () => bloc.add(TimerAdded(m)),
                   bg: kSecondary,
                   fg: kOnSecondary,
-                  size: 38,
+                  size: 34,
                   radius: 40,
                   child: Text('$m min'),
                 ),
@@ -88,19 +92,21 @@ class _Timers extends StatelessWidget {
               : Column(
                   children: [
                     for (final t in timers)
-                      Container(
+                      Builder(builder: (_) {
+                        final done = ringing.contains(t.id), left = t.leftSec(now);
+                        return Container(
                         height: 112,
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.fromLTRB(20, 0, 24, 0),
                         decoration: BoxDecoration(
-                          color: t.done ? const Color(0xFF633B48) : kSurfaceHi,
+                          color: done ? const Color(0xFF633B48) : kSurfaceHi,
                           borderRadius: BorderRadius.circular(36),
                         ),
                         child: Row(
                           children: [
                             CustomPaint(
                               size: const Size.square(76),
-                              painter: _RingPainter(1 - t.left / t.total, t.done ? const Color(0xFFEFB8C8) : kPrimary),
+                              painter: _RingPainter(1 - left / t.total, done ? const Color(0xFFEFB8C8) : kPrimary),
                             ),
                             const SizedBox(width: 20),
                             Expanded(
@@ -108,34 +114,24 @@ class _Timers extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(t.done ? 'Done' : clockMs(t.left), style: flex(44, 600, Colors.white, height: 1, tabular: true)),
+                                  Text(done ? 'Done' : clockMs(left), style: flex(44, 600, Colors.white, height: 1, tabular: true)),
                                   const SizedBox(height: 6),
                                   Text(t.label, style: flex(18, 400, kMuted)),
                                 ],
                               ),
                             ),
-                            if (!t.done) ...[
-                              Btn(
-                                onTap: () => bloc.add(TimerToggled(t.id)),
-                                bg: kPrimary,
-                                fg: kOnPrimary,
-                                height: 52,
-                                padding: const EdgeInsets.symmetric(horizontal: 22),
-                                child: Text(t.running ? 'Pause' : 'Resume'),
-                              ),
-                              const SizedBox(width: 12),
-                            ],
                             Btn(
                               onTap: () => bloc.add(TimerRemoved(t.id)),
                               bg: kSecondary,
                               fg: kOnSecondary,
                               height: 52,
                               padding: const EdgeInsets.symmetric(horizontal: 22),
-                              child: Text(t.done ? 'Clear' : 'Stop'),
+                              child: Text(done ? 'Dismiss' : 'Cancel'),
                             ),
                           ],
                         ),
-                      ),
+                        );
+                      }),
                   ],
                 ),
         ),
