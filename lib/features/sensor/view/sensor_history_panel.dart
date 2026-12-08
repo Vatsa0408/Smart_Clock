@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/ui.dart';
 import '../../settings/settings_bloc.dart';
-import '../../speaker/view/speaker_card.dart';
+import '../../cast_devices/view/cast_devices_card.dart';
 import '../sensor_bloc.dart';
 import '../sensor_store.dart';
 
@@ -18,7 +18,7 @@ class SensorHistoryPanel extends StatelessWidget {
     final rooms = context.select((SensorBloc b) => b.state.rooms);
     return Row(
       spacing: 16,
-      children: [for (final r in rooms) Expanded(child: _HistoryCard(r)), const Expanded(child: SpeakerCard())],
+      children: [for (final r in rooms) Expanded(flex: 2, child: _HistoryCard(r)), const Expanded(flex: 3, child: CastDevicesCard())],
     );
   }
 }
@@ -36,20 +36,20 @@ class _HistoryCard extends StatelessWidget {
     final t = room.temperature == null ? null : room.temperature! + dT;
     final h = room.humidity == null ? null : (room.humidity! + dH).clamp(0, 100).toDouble();
     return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(color: kSurfaceHi, borderRadius: BorderRadius.circular(40)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: kSurfaceHi, borderRadius: BorderRadius.circular(32)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(room.name, style: flex(22, 600, kMuted)),
+          Text(room.name, style: flex(18, 600, kMuted)),
           const SizedBox(height: 8),
-          Text(t == null ? '--' : fmtTemp(t, f), style: flex(48, 600, Colors.white, em: -.02, height: 1, tabular: true)),
+          Text(t == null ? '--' : fmtTemp(t, f), style: flex(36, 600, Colors.white, em: -.02, height: 1, tabular: true)),
           const SizedBox(height: 8),
           if (temps.isNotEmpty)
             Text('min ${fmtTemp(temps.reduce(math.min), f)} · max ${fmtTemp(temps.reduce(math.max), f)}',
-                style: flex(18, 500, kMuted)),
+                style: flex(15, 500, kMuted)),
           if (t != null && h != null) ...[
-            Text('Humidity ${h.round()}% · Dew point ${fmtTemp(dewPoint(t, h), f)}', style: flex(18, 500, kMuted)),
+            Text('Humidity ${h.round()}% · Dew point ${fmtTemp(dewPoint(t, h), f)}', style: flex(15, 500, kMuted)),
             if (needsVentilation(h))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -61,7 +61,7 @@ class _HistoryCard extends StatelessWidget {
           ],
           const Spacer(),
           SizedBox(
-            height: 120,
+            height: 80,
             child: temps.length < 2
                 ? Center(child: Text('Collecting...', style: flex(18, 500, kOutline)))
                 : CustomPaint(

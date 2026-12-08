@@ -38,6 +38,8 @@ import 'features/panel/view/panel_sheet.dart';
 import 'features/panel/view/tools_dock.dart';
 import 'features/sensor/sensor_bloc.dart';
 import 'features/settings/settings_bloc.dart';
+import 'features/cast_devices/cast_devices_bloc.dart';
+import 'features/cast_devices/cast_devices_store.dart';
 import 'features/speaker/speaker_bloc.dart';
 import 'features/speaker/speaker_store.dart';
 import 'features/settings/settings_store.dart';
@@ -134,6 +136,10 @@ class SmartClockApp extends StatelessWidget {
         BlocProvider(
           create: (_) =>
               SpeakerBloc(SpeakerStore())..add(const SpeakerStarted()),
+        ),
+        BlocProvider(
+          create: (_) =>
+              CastDevicesBloc(CastDevicesStore())..add(const CastDevicesScanned()),
         ),
         BlocProvider(create: (_) => DockBloc(const DockStore())),
         BlocProvider(create: (_) => AlarmsBloc()),

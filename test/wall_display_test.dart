@@ -10,6 +10,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:smart_clock/features/alarms/alarms_bloc.dart';
 import 'package:smart_clock/features/calendar/calendar_bloc.dart';
 import 'package:smart_clock/features/calendar/calendar_store.dart';
+import 'package:smart_clock/features/cast_devices/cast_devices_bloc.dart';
+import 'package:smart_clock/features/cast_devices/cast_devices_store.dart';
 import 'package:smart_clock/features/charge_control/charge_control_bloc.dart';
 import 'package:smart_clock/features/charge_control/charge_control_store.dart';
 import 'package:smart_clock/shared/secrets.dart';
@@ -45,6 +47,11 @@ import 'package:timezone/data/latest_10y.dart' as tzdata;
 
 class _MockStorage extends Mock implements Storage {}
 
+class _NoCast extends CastDevicesStore {
+  @override
+  Future<List<CastDevice>> scan({Duration window = const Duration(seconds: 6)}) async => const [];
+}
+
 class _MockSpeakerStore extends Mock implements SpeakerStore {}
 
 void main() {
@@ -73,6 +80,7 @@ void main() {
         BlocProvider(create: (_) => WeatherBloc(const SampleWeatherStore())..add(const WeatherLocationsSet(47.7, 10.3, 12.9, 77.5))),
         BlocProvider(create: (_) => SensorBloc(const SampleSensorStore())),
         BlocProvider(create: (_) => SpeakerBloc(speaker)),
+        BlocProvider(create: (_) => CastDevicesBloc(_NoCast())),
         BlocProvider(create: (_) => DockBloc(const DockStore())),
         BlocProvider(create: (_) => AlarmsBloc()),
         BlocProvider(create: (_) => TimersBloc()),
