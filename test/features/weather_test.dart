@@ -48,7 +48,14 @@ void main() {
     expect(w.hourly.length, 3);
     expect(w.hourly.first, (at: 1762761600, temp: 11, code: 61, pop: 80));
     expect(w.rain15[2], (1762763400, 0.4));
+    expect(w.daily.length, 2);
+    expect(w.daily[0], (at: 1762732800, high: 11, low: 8, code: 61, pop: 80)); // shifted by utc_offset 3600
+    expect(w.daily[1].pop, 0); // null probability
     expect(Weather.fromJson(w.toJson()), w);
+  });
+
+  test('old cached JSON without daily still parses', () {
+    expect(Weather.fromJson(const {'t': 1, 'c': 'Clear', 'h': 2, 'l': 0}).daily, isEmpty);
   });
 
   test('rainHint', () {
@@ -77,7 +84,7 @@ void main() {
       final b = WeatherBloc(store)..add(const WeatherLocationsSet(48.1, 11.6, 12.9, 77.5));
       await pumpEventQueue();
       verify(() => store.fetch(48.1, 11.6, detail: true)).called(1);
-      verify(() => store.fetch(12.9, 77.5)).called(1);
+      verify(() => store.fetch(12.9, 77.5, detail: true)).called(1);
       expect(b.state.loc, [48.1, 11.6, 12.9, 77.5]);
       expect(b.state.local, isNotNull);
       clearInteractions(store);

@@ -9,6 +9,11 @@ final class WeatherRequested extends WeatherEvent {
 }
 
 final class WeatherLocationsSet extends WeatherEvent {
-  const WeatherLocationsSet(this.homeLat, this.homeLon, this.worldLat, this.worldLon);
+  const WeatherLocationsSet(
+    this.homeLat,
+    this.homeLon,
+    this.worldLat,
+    this.worldLon,
+  );
   final double homeLat, homeLon, worldLat, worldLon;
 }

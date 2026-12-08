@@ -47,7 +47,7 @@ import 'features/sensor/view/sensor_strip.dart';
 import 'features/timers/timers_bloc.dart';
 import 'features/timers/view/timers_banner.dart';
 import 'features/todo/todo_bloc.dart';
-import 'features/weather/view/hourly_strip.dart';
+import 'features/weather/view/today_forecast.dart';
 import 'features/weather/weather_bloc.dart';
 import 'features/weather/weather_store.dart';
 import 'shared/idle_pager.dart';
@@ -438,8 +438,5 @@ class TodayPage extends StatelessWidget {
   const TodayPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const Column(
-    spacing: 16,
-    children: [SizedBox(height: 220, child: HourlyStrip())],
-  );
+  Widget build(BuildContext context) => const TodayForecast();
 }
