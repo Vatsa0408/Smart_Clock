@@ -18,6 +18,8 @@ class GlanceChips extends StatelessWidget {
     final (now, hour24) = context.select((ClockBloc b) => (DateTime(b.state.now.year, b.state.now.month, b.state.now.day, b.state.now.hour, b.state.now.minute), b.state.hour24));
     final alarms = context.select((AlarmsBloc b) => b.state.alarms);
     final timer = context.select((TimersBloc b) => b.state.chip);
+    final ringing = context.select((TimersBloc b) => timer != null && b.state.ringing.contains(timer.id));
+    context.select((ClockBloc b) => b.state.now.second); // mm:ss
     void open(PanelKind k) => context.read<PanelBloc>().add(PanelOpened(k));
 
     final alarm = nextAlarmText(alarms, now, (h, m) => hm(h, m, hour24));
@@ -27,7 +29,7 @@ class GlanceChips extends StatelessWidget {
         _Chip(Icons.notifications_none, kPrimary, alarm, 'Next alarm: $alarm. Open alarms', () => open(PanelKind.alarms)),
         if (timer != null) ...[
           const SizedBox(width: 12),
-          _Chip(Icons.timer_outlined, const Color(0xFFCCC2DC), timer.done ? 'Done' : clockMs(timer.left), 'Open timers',
+          _Chip(Icons.timer_outlined, const Color(0xFFCCC2DC), ringing ? 'Done' : clockMs(timer.leftSec(DateTime.now())), 'Open timers',
               () => open(PanelKind.timers)),
         ],
       ],

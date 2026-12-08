@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../shared/ui.dart';
+import '../../settings/settings_bloc.dart';
 
 /// Placeholder: the weather store only has current/high/low, so hourly, daily,
 /// sun times and the alert line below are sample data from the design.
 class _Place {
-  const _Place(this.name, this.sunrise, this.sunset, this.accent, this.alertBg, this.alertFg, this.alert, this.hourly, this.daily);
-  final String name, sunrise, sunset, alert;
+  const _Place(this.sunrise, this.sunset, this.accent, this.alertBg, this.alertFg, this.alert, this.hourly, this.daily);
+  final String sunrise, sunset, alert;
   final Color accent, alertBg, alertFg;
   final List<(IconData, int)> hourly;
   final List<(IconData, int, int)> daily;
@@ -16,10 +19,10 @@ const _sun = Icons.wb_sunny_outlined, _cloud = Icons.cloud_outlined, _rain = Ico
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const _places = [
-  _Place('Current location', '07:21', '16:09', kPrimary, Color(0xFF4F378B), Color(0xFFEADDFF), 'Rain expected after 18:00',
+  _Place('07:21', '16:09', kPrimary, Color(0xFF4F378B), Color(0xFFEADDFF), 'Rain expected after 18:00',
       [(_cloud, 14), (_cloud, 15), (_cloud, 13), (_rain, 12), (_rain, 11), (_cloud, 10)],
       [(_rain, 12, 8), (_cloud, 11, 6), (_sun, 13, 5)]),
-  _Place('Bangalore', '06:10', '17:49', Color(0xFFEFB8C8), Color(0xFF633B48), Color(0xFFFFD8E4), 'Light rain through the evening',
+  _Place('06:10', '17:49', Color(0xFFEFB8C8), Color(0xFF633B48), Color(0xFFFFD8E4), 'Light rain through the evening',
       [(_rain, 27), (_rain, 26), (_cloud, 25), (_cloud, 23), (_cloud, 22), (_cloud, 21)],
       [(_rain, 28, 20), (_cloud, 29, 20), (_sun, 30, 21)]),
 ];
@@ -30,6 +33,9 @@ class ForecastPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final f = context.select((SettingsBloc b) => b.state.fahrenheit);
+    String d0(int c) => fmtTemp(c.toDouble(), f, digits: 0, unit: false);
+    final names = context.select((SettingsBloc b) => [b.state.homeLabel, b.state.worldLabel]);
     return Row(
       children: [
         for (final (pi, p) in _places.indexed) ...[
@@ -43,7 +49,7 @@ class ForecastPanel extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(p.name, style: flex(26, 600, Colors.white)),
+                      Text(names[pi], style: flex(26, 600, Colors.white)),
                       Flexible(
                         child: Text('Sunrise ${p.sunrise} · Sunset ${p.sunset}',
                             style: flex(19, 400, kMuted), overflow: TextOverflow.ellipsis),
@@ -65,7 +71,7 @@ class ForecastPanel extends StatelessWidget {
                                 const SizedBox(height: 8),
                                 Icon(h.$1, size: 34, color: p.accent),
                                 const SizedBox(height: 8),
-                                Text('${h.$2}°', style: flex(25, 600, Colors.white)),
+                                Text(d0(h.$2), style: flex(25, 600, Colors.white)),
                               ],
                             ),
                           ),
@@ -90,8 +96,8 @@ class ForecastPanel extends StatelessWidget {
                             Expanded(
                               child: Text.rich(
                                 TextSpan(
-                                  text: '${d.$2}° ',
-                                  children: [TextSpan(text: '/ ${d.$3}°', style: flex(23, 500, kMuted))],
+                                  text: '${d0(d.$2)} ',
+                                  children: [TextSpan(text: '/ ${d0(d.$3)}', style: flex(23, 500, kMuted))],
                                 ),
                                 textAlign: TextAlign.right,
                                 style: flex(23, 600, Colors.white, tabular: true),

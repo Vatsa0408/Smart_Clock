@@ -196,6 +196,8 @@ class MainActivity : FlutterActivity() {
         return mapOf(
             "level" to if (level >= 0 && scale > 0) level * 100 / scale else null,
             "isCharging" to (i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING),
+            // A full, plugged tablet reports STATUS_FULL, not CHARGING, so "plugged" is its own flag.
+            "plugged" to ((i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             "tempC" to if (temp == Int.MIN_VALUE) null else temp / 10.0,
             "plugged" to ((i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             // CURRENT_NOW is microamps on Samsung; positive = charging. null when unsupported.

@@ -9,6 +9,8 @@ final class SensorState extends Equatable {
 
   final List<RoomSensor> rooms;
 
+  Set<String> get lowRooms => {for (final r in rooms) if (r.lowBattery) r.name};
+
   @override
   List<Object?> get props => [rooms];
 }

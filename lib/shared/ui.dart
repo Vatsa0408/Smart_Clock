@@ -25,6 +25,10 @@ String ageLabel(Duration d) => switch (d) {
       _ => '${d.inDays} d ago',
     };
 
+/// "21.5°C" / "70.7°F"; [unit] false drops the letter ("14°").
+String fmtTemp(double c, bool f, {int digits = 1, bool unit = true}) =>
+    '${(f ? c * 9 / 5 + 32 : c).toStringAsFixed(digits)}°${unit ? (f ? 'F' : 'C') : ''}';
+
 /// 0 -> 1 -> 0 smooth wave (CSS ease-in-out alternate) over [period] seconds.
 double wave(double s, double period, [double phase = 0]) =>
     0.5 - 0.5 * math.cos(2 * math.pi * (s / period + phase));

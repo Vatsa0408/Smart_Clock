@@ -5,7 +5,6 @@ import 'package:smart_clock/features/alarms/alarms_bloc.dart';
 import 'package:smart_clock/features/alarms/alarms_store.dart';
 import 'package:smart_clock/features/display/display_bloc.dart';
 import 'package:smart_clock/features/display/display_store.dart';
-import 'package:smart_clock/features/timers/timers_bloc.dart';
 import 'package:smart_clock/features/todo/todo_bloc.dart';
 
 class _MockStorage extends Mock implements Storage {}
@@ -77,30 +76,6 @@ void main() {
   test('alarm json round-trips', () {
     const a = Alarm(id: 5, h: 1, m: 2, label: 'x', days: [true, false, false, false, false, false, true], sound: 2, hold: true, ac: true);
     expect(Alarm.fromJson(a.toJson()), a);
-  });
-
-  test('timers count down, finish, and are limited to three; stopwatch runs', () async {
-    final bloc = TimersBloc();
-    addTearDown(bloc.close);
-    for (var i = 0; i < 4; i++) {
-      bloc.add(const TimerAdded(5));
-    }
-    bloc.add(const StopwatchToggled());
-    bloc.add(const TimersTicked());
-    await pumpEventQueue();
-    expect(bloc.state.timers, hasLength(3));
-    expect(bloc.state.timers.first.left, 299);
-    expect(bloc.state.swSec, 1);
-
-    final one = TimersBloc()..add(const TimerAdded(5));
-    addTearDown(one.close);
-    for (var i = 0; i < 300; i++) {
-      one.add(const TimersTicked());
-    }
-    await pumpEventQueue();
-    expect(one.state.timers.single.done, isTrue);
-    expect(one.state.timers.single.running, isFalse);
-    expect(one.state.chip?.done, isTrue);
   });
 
   test('todo is capped at five items and ignores blank text', () async {

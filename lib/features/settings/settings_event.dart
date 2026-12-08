@@ -51,3 +51,38 @@ final class SettingsAmbientToggled extends SettingsEvent {
   const SettingsAmbientToggled(this.on);
   final bool on;
 }
+
+final class SettingsHomePlaceSet extends SettingsEvent {
+  const SettingsHomePlaceSet(this.place);
+  final Place place;
+}
+
+final class SettingsWorldPlaceSet extends SettingsEvent {
+  const SettingsWorldPlaceSet(this.place);
+  final Place place;
+}
+
+final class SettingsSensorOffsetSet extends SettingsEvent {
+  const SettingsSensorOffsetSet(this.room, this.dT, this.dH);
+  final String room;
+  final double dT, dH;
+}
+
+final class SettingsFahrenheitToggled extends SettingsEvent {
+  const SettingsFahrenheitToggled(this.on);
+  final bool on;
+}
+
+/// Starts the LAN form (one-time token); the URL lands in [SettingsState.configUrl].
+final class SettingsPhoneConfigStarted extends SettingsEvent {
+  const SettingsPhoneConfigStarted();
+}
+
+final class SettingsPhoneConfigStopped extends SettingsEvent {
+  const SettingsPhoneConfigStopped();
+}
+
+final class _SettingsPhoneConfigApplied extends SettingsEvent {
+  const _SettingsPhoneConfigApplied(this.keys);
+  final List<String> keys;
+}

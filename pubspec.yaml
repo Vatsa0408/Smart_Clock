@@ -42,6 +42,10 @@ dependencies:
   url_launcher: ^6.3.3
   universal_ble: ^3.2.0
   pointycastle: ^4.0.0
+  timezone: ^0.11.2
+  bloc_concurrency: ^0.3.1
+  firstfloor_calendar: ^1.0.14
+  bonsoir: ^7.1.6
 
 dev_dependencies:
   flutter_test:
@@ -67,9 +71,6 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-
-  assets:
-    - assets/config/
 
   fonts:
     - family: RobotoFlex

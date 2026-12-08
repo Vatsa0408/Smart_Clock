@@ -6,24 +6,28 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/ui.dart';
 import '../../clock/clock_bloc.dart';
 import '../../panel/panel_bloc.dart';
+import '../../settings/settings_bloc.dart';
 import '../weather_bloc.dart';
+import '../weather_store.dart';
 
-/// Icon + temp + condition + H/L row; [bangalore] picks the reading and palette.
+/// Icon + temp + condition + H/L row; [world] picks the reading and palette.
 class WeatherRow extends StatelessWidget {
-  const WeatherRow({super.key, required this.bangalore});
+  const WeatherRow({super.key, required this.world});
 
-  final bool bangalore;
+  final bool world;
 
   @override
   Widget build(BuildContext context) {
-    final big = !bangalore;
-    final accent = bangalore ? const Color(0xFFEFB8C8) : const Color(0xFFD0BCFF);
-    final fg = bangalore ? const Color(0xFF492532) : const Color(0xFF381E72);
-    final text = bangalore ? const Color(0xFFFFD8E4) : const Color(0xFFEADDFF);
+    final big = !world;
+    final accent = world ? const Color(0xFFEFB8C8) : const Color(0xFFD0BCFF);
+    final fg = world ? const Color(0xFF492532) : const Color(0xFF381E72);
+    final text = world ? const Color(0xFFFFD8E4) : const Color(0xFFEADDFF);
     context.select((ClockBloc b) => b.state.now.minute); // minute-rate rebuild so the age label advances
-    final w = context.select((WeatherBloc b) => bangalore ? b.state.bangalore : b.state.local);
+    final w = context.select((WeatherBloc b) => world ? b.state.world : b.state.local);
+    final f = context.select((SettingsBloc b) => b.state.fahrenheit);
     final at = context.select((WeatherBloc b) => b.state.fetchedAt);
     if (w == null) return const SizedBox.shrink();
+    final hint = world ? null : rainHint(w.rain15, DateTime.now());
     final age = at == null ? null : DateTime.now().difference(at);
     final stale = age == null || age > const Duration(minutes: 45);
     return GestureDetector(
@@ -32,9 +36,9 @@ class WeatherRow extends StatelessWidget {
       opacity: stale ? .55 : 1,
       child: Row(
           children: [
-            _WeatherIcon(rain: bangalore, size: big ? 96 : 84, badge: accent, fg: fg),
+            _WeatherIcon(rain: world, size: big ? 96 : 84, badge: accent, fg: fg),
             SizedBox(width: big ? 24 : 20),
-            Text('${w.temp}°', style: flex(big ? 80 : 68, 600, Colors.white, em: -.03, height: 1)),
+            Text(fmtTemp(w.temp.toDouble(), f, digits: 0, unit: false), style: flex(big ? 80 : 68, 600, Colors.white, em: -.03, height: 1)),
             SizedBox(width: big ? 24 : 20),
             Flexible(
               child: Column(
@@ -43,7 +47,8 @@ class WeatherRow extends StatelessWidget {
                 children: [
                   Text(w.condition, style: flex(big ? 28 : 24, 600, text), overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 4),
-                  Text('H ${w.high}° · L ${w.low}°', style: flex(20, 500, accent)),
+                  Text('H ${fmtTemp(w.high.toDouble(), f, digits: 0, unit: false)} · L ${fmtTemp(w.low.toDouble(), f, digits: 0, unit: false)}', style: flex(20, 500, accent)),
+                  if (hint != null) Text(hint, style: flex(20, 600, text)),
                   if (stale && age != null)
                     Text('Updated ${ageLabel(age)}', style: flex(16, 500, accent.withValues(alpha: .8))),
                 ],

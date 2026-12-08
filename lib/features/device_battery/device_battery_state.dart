@@ -12,6 +12,8 @@ final class DeviceBatteryState extends Equatable {
     this.lowPct = 20,
     this.overheatC = 45.0,
     this.night = false,
+    this.fullSince,
+    this.care = false,
   });
 
   final int? level;
@@ -25,6 +27,10 @@ final class DeviceBatteryState extends Equatable {
   final double overheatC;
   final bool night;
 
+  /// Plugged in (any source, also when full). [fullSince]: plugged at 95 %+ since then; [care]: that lasted too long.
+  final bool care;
+  final DateTime? fullSince;
+
   DeviceBatteryState copyWith({
     int? level,
     bool? isCharging,
@@ -36,6 +42,9 @@ final class DeviceBatteryState extends Equatable {
     int? lowPct,
     double? overheatC,
     bool? night,
+    DateTime? fullSince,
+    bool clearFullSince = false,
+    bool? care,
   }) =>
       DeviceBatteryState(
         level: level ?? this.level,
@@ -48,8 +57,10 @@ final class DeviceBatteryState extends Equatable {
         lowPct: lowPct ?? this.lowPct,
         overheatC: overheatC ?? this.overheatC,
         night: night ?? this.night,
+        fullSince: clearFullSince ? null : fullSince ?? this.fullSince,
+        care: care ?? this.care,
       );
 
   @override
-  List<Object?> get props => [level, isCharging, plugged, currentMa, tempC, low, overheat, lowPct, overheatC, night];
+  List<Object?> get props => [level, isCharging, plugged, currentMa, tempC, low, overheat, lowPct, overheatC, night, fullSince, care];
 }
