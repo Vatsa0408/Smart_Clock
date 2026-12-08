@@ -60,6 +60,21 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_clock/dock").setMethodCallHandler { call, result ->
+            if (call.method != "icon") return@setMethodCallHandler result.notImplemented()
+            try {
+                val d = packageManager.getApplicationIcon(call.arguments as String)
+                val bmp = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(bmp)
+                d.setBounds(0, 0, 192, 192)
+                d.draw(c)
+                val out = ByteArrayOutputStream()
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                result.success(out.toByteArray())
+            } catch (e: Exception) {
+                result.success(null) // not installed: Dart shows the fallback icon
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_clock/display").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setBrightness" -> {

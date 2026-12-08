@@ -9,7 +9,6 @@ import '../../device_battery/view/battery_row.dart';
 import '../../settings/view/settings_entry.dart';
 import '../../weather/view/weather_row.dart';
 import '../clock_bloc.dart';
-import 'glance_chips.dart';
 
 const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _months = [
@@ -158,7 +157,6 @@ class LocalCard extends StatelessWidget {
                 const _SecondsBar(),
               ],
             ),
-            const GlanceChips(),
             const WeatherRow(world: false),
           ],
         ),

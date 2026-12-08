@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,15 +17,32 @@ class DockStore {
     DockApp('YouTube Music', 'com.google.android.apps.youtube.music'),
     DockApp('Spotify', 'com.spotify.music'),
     DockApp('Google Home', 'com.google.android.apps.chromecast.app'),
-    DockApp('Xiaomi Home', 'com.xiaomi.smarthome'),
   ];
 
   static const _webUrls = {
     'com.google.android.apps.youtube.music': 'https://music.youtube.com',
     'com.spotify.music': 'https://open.spotify.com',
     'com.google.android.apps.chromecast.app': 'https://home.google.com',
-    'com.xiaomi.smarthome': 'https://home.mi.com',
   };
+
+  /// Explicit launcher activities where the package-only intent opens the wrong app.
+  static const _components = {
+    'com.google.android.apps.chromecast.app':
+        'com.google.android.apps.chromecast.app.DiscoveryActivity',
+  };
+
+  static const _channel = MethodChannel('smart_clock/dock');
+  static final _icons = <String, Future<Uint8List?>>{};
+
+  /// The installed app's own launcher icon as PNG (Android only); null elsewhere or if not installed.
+  static Future<Uint8List?> icon(String package) =>
+      _icons.putIfAbsent(package, () async {
+        try {
+          return await _channel.invokeMethod<Uint8List>('icon', package);
+        } catch (_) {
+          return null;
+        }
+      });
 
   bool get supported => Platform.isAndroid || Platform.isWindows;
 
@@ -37,6 +55,7 @@ class DockStore {
           action: 'android.intent.action.MAIN',
           category: 'android.intent.category.LAUNCHER',
           package: app.package,
+          componentName: _components[app.package],
           flags: const [0x10000000], // FLAG_ACTIVITY_NEW_TASK
         ).launch();
       } else if (Platform.isWindows) {

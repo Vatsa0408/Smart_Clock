@@ -90,7 +90,7 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Bangalore · India'), findsOneWidget);
-    expect(find.text('YouTube Music'), findsOneWidget);
+    expect(find.bySemanticsLabel('YouTube Music'), findsOneWidget);
     expect(tester.takeException(), isNull);
     // Swipe to the Today page (mouse drag works on Windows), then back after 60 s idle.
     expect(find.text('Hourly forecast unavailable'), findsNothing);
@@ -110,7 +110,7 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
     await tester.pump(const Duration(seconds: 1));
     // Every tool panel opens and closes without layout errors.
-    for (final tool in ['Alarms', 'Timers and stopwatch', 'Quick controls', 'To-do list', 'Night mode']) {
+    for (final tool in ['Quick controls', 'To-do list', 'Night mode']) {
       await tester.tap(find.bySemanticsLabel(tool));
       await tester.pump(const Duration(milliseconds: 100)); // first frame of the slide-up
       await tester.pump(const Duration(seconds: 1));
@@ -126,25 +126,6 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    await tester.tap(find.bySemanticsLabel('Timers and stopwatch'));
-    await settle();
-    await tester.tap(find.text('3 min'));
-    await settle();
-    expect(find.text('Cancel'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await settle();
-    await tester.tap(find.bySemanticsLabel('Close'));
-    await settle();
-    await tester.tap(find.bySemanticsLabel('Alarms'));
-    await settle();
-    await tester.tap(find.text('Weekend'));
-    await settle();
-    await tester.tap(find.text('Preview'));
-    await settle();
-    expect(find.text('Dismiss'), findsOneWidget);
-    await tester.tap(find.text('Dismiss'));
-    await settle();
-    expect(find.text('Dismiss'), findsNothing);
     ctx.read<PanelBloc>().add(const PanelClosed());
     ctx.read<DisplayBloc>().add(const DisplayNightManualSet(true));
     await settle();

@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/ui.dart';
-import '../../timers/timers_bloc.dart';
 import '../../todo/todo_bloc.dart';
 import '../panel_bloc.dart';
 
 const _tools = [
-  (PanelKind.alarms, 'Alarms', Icons.notifications_none),
-  (PanelKind.timers, 'Timers and stopwatch', Icons.timer_outlined),
   (PanelKind.controls, 'Quick controls', Icons.tune),
   (PanelKind.todo, 'To-do list', Icons.checklist),
   (PanelKind.night, 'Night mode', Icons.bedtime_outlined),
@@ -21,7 +18,6 @@ class ToolsDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final open = context.select((PanelBloc b) => b.state.panel);
-    final timers = context.select((TimersBloc b) => b.state.timers.length);
     final todo = context.select((TodoBloc b) => b.state.open);
     return Rise(
       delay: const Duration(milliseconds: 600),
@@ -40,7 +36,6 @@ class ToolsDock extends StatelessWidget {
                 label: label,
                 active: open == kind,
                 badge: switch (kind) {
-                  PanelKind.timers => timers,
                   PanelKind.todo => todo,
                   _ => 0,
                 },

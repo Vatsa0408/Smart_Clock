@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,7 +94,9 @@ class SmartClockApp extends StatelessWidget {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: secrets),
-        RepositoryProvider(create: (_) => SettingsStore(secrets)), // the place picker searches through it
+        RepositoryProvider(
+          create: (_) => SettingsStore(secrets),
+        ), // the place picker searches through it
       ],
       child: _blocs(),
     );
@@ -114,30 +115,46 @@ class SmartClockApp extends StatelessWidget {
             final s = c.read<SettingsBloc>().state;
             // LocationsSet keeps a matching cache; Requested then refreshes it either way.
             return WeatherBloc(const OpenMeteoWeatherStore())
-              ..add(WeatherLocationsSet(s.homeLat, s.homeLon, s.worldLat, s.worldLon))
+              ..add(
+                WeatherLocationsSet(
+                  s.homeLat,
+                  s.homeLon,
+                  s.worldLat,
+                  s.worldLon,
+                ),
+              )
               ..add(const WeatherRequested());
           },
         ),
         BlocProvider(
           create: (c) =>
-              SensorBloc(BleSensorStore(c.read<SecretsStore>()))..add(const SensorRequested()),
+              SensorBloc(BleSensorStore(c.read<SecretsStore>()))
+                ..add(const SensorRequested()),
         ),
-        BlocProvider(create: (_) => SpeakerBloc(SpeakerStore())..add(const SpeakerStarted())),
+        BlocProvider(
+          create: (_) =>
+              SpeakerBloc(SpeakerStore())..add(const SpeakerStarted()),
+        ),
         BlocProvider(create: (_) => DockBloc(const DockStore())),
         BlocProvider(create: (_) => AlarmsBloc()),
         BlocProvider(create: (_) => TimersBloc()),
         BlocProvider(create: (_) => TodoBloc()),
         BlocProvider(create: (_) => ControlsBloc()),
         BlocProvider(
-          create: (c) => CalendarBloc(CalendarStore(c.read<SecretsStore>()))..add(const CalendarRequested()),
+          create: (c) =>
+              CalendarBloc(CalendarStore(c.read<SecretsStore>()))
+                ..add(const CalendarRequested()),
         ),
         BlocProvider(
-          create: (c) => MessagesBloc(MessagesStore(c.read<SecretsStore>()))..add(const MessagesStarted()),
+          create: (c) =>
+              MessagesBloc(MessagesStore(c.read<SecretsStore>()))
+                ..add(const MessagesStarted()),
         ),
         BlocProvider(create: (_) => PanelBloc()),
         BlocProvider(
           create: (_) =>
-              NowPlayingBloc(const NowPlayingStore())..add(const NowPlayingStarted()),
+              NowPlayingBloc(const NowPlayingStore())
+                ..add(const NowPlayingStarted()),
         ),
         BlocProvider(
           create: (c) {
@@ -154,7 +171,11 @@ class SmartClockApp extends StatelessWidget {
               ..add(DisplayAutoSet(s.nightAuto));
           },
         ),
-        BlocProvider(create: (_) => ChargeControlBloc(const ChargeControlStore())..add(const ChargeControlStarted())),
+        BlocProvider(
+          create: (_) =>
+              ChargeControlBloc(const ChargeControlStore())
+                ..add(const ChargeControlStarted()),
+        ),
         BlocProvider(
           create: (c) {
             final s = c.read<SettingsBloc>().state;
@@ -186,7 +207,8 @@ class SmartClockApp extends StatelessWidget {
           ),
           BlocListener<ClockBloc, ClockState>(
             listenWhen: (a, b) => a.now.minute != b.now.minute,
-            listener: (c, s) => c.read<AlarmsBloc>().add(AlarmMinuteTicked(s.now)),
+            listener: (c, s) =>
+                c.read<AlarmsBloc>().add(AlarmMinuteTicked(s.now)),
           ),
           BlocListener<ClockBloc, ClockState>(
             listenWhen: (a, b) => a.now != b.now,
@@ -208,26 +230,38 @@ class SmartClockApp extends StatelessWidget {
           ),
           BlocListener<SettingsBloc, SettingsState>(
             listenWhen: (a, b) => a.nightAuto != b.nightAuto,
-            listener: (c, s) => c.read<DisplayBloc>().add(DisplayAutoSet(s.nightAuto)),
+            listener: (c, s) =>
+                c.read<DisplayBloc>().add(DisplayAutoSet(s.nightAuto)),
           ),
           BlocListener<SettingsBloc, SettingsState>(
             listenWhen: (a, b) => a.burnInOrbit != b.burnInOrbit,
-            listener: (c, s) => c.read<DisplayBloc>().add(DisplayOrbitSet(s.burnInOrbit)),
+            listener: (c, s) =>
+                c.read<DisplayBloc>().add(DisplayOrbitSet(s.burnInOrbit)),
           ),
           BlocListener<SettingsBloc, SettingsState>(
-            listenWhen: (a, b) => a.lowBatteryPct != b.lowBatteryPct || a.overheatC != b.overheatC,
+            listenWhen: (a, b) =>
+                a.lowBatteryPct != b.lowBatteryPct ||
+                a.overheatC != b.overheatC,
             listener: (c, s) => c.read<DeviceBatteryBloc>().add(
               DeviceBatteryThresholdsSet(s.lowBatteryPct, s.overheatC),
             ),
           ),
           BlocListener<DeviceBatteryBloc, DeviceBatteryState>(
             listenWhen: (a, b) => a.overheat != b.overheat,
-            listener: (c, s) => c.read<DisplayBloc>().add(DisplayOverheatChanged(s.overheat)),
+            listener: (c, s) =>
+                c.read<DisplayBloc>().add(DisplayOverheatChanged(s.overheat)),
           ),
           BlocListener<DeviceBatteryBloc, DeviceBatteryState>(
-            listenWhen: (a, b) => a.plugged != b.plugged || a.currentMa != b.currentMa || a.level != b.level,
+            listenWhen: (a, b) =>
+                a.plugged != b.plugged ||
+                a.currentMa != b.currentMa ||
+                a.level != b.level,
             listener: (c, s) => c.read<ChargeControlBloc>().add(
-              ChargeControlBatteryChanged(level: s.level, plugged: s.plugged, currentMa: s.currentMa),
+              ChargeControlBatteryChanged(
+                level: s.level,
+                plugged: s.plugged,
+                currentMa: s.currentMa,
+              ),
             ),
           ),
           BlocListener<SensorBloc, SensorState>(
@@ -244,7 +278,8 @@ class SmartClockApp extends StatelessWidget {
           ),
           BlocListener<DisplayBloc, DisplayState>(
             listenWhen: (a, b) => a.night != b.night,
-            listener: (c, s) => c.read<MessagesBloc>().add(MessagesNightChanged(s.night)),
+            listener: (c, s) =>
+                c.read<MessagesBloc>().add(MessagesNightChanged(s.night)),
           ),
           // Phone config applied: tell the blocs whose secrets changed to reload.
           BlocListener<SettingsBloc, SettingsState>(
@@ -308,14 +343,16 @@ class WallDisplay extends StatelessWidget {
         // Night/overheat: freeze the Loop animations (reuses the reduced-motion path).
         data: mq.copyWith(disableAnimations: mq.disableAnimations || dim),
         child: IdleDimmer(
-         child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _wall(),
-            if (dim)
-              const IgnorePointer(child: ColoredBox(color: Color(0x80000000))),
-          ],
-         ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _wall(),
+              if (dim)
+                const IgnorePointer(
+                  child: ColoredBox(color: Color(0x80000000)),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -337,7 +374,10 @@ class WallDisplay extends StatelessWidget {
                     builder: (_, i) => Transform.translate(
                       offset: orbitOffsets[i],
                       child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 28,
+                        ),
                         child: Column(
                           spacing: 16,
                           children: [
@@ -354,7 +394,6 @@ class WallDisplay extends StatelessWidget {
                                           spacing: 16,
                                           children: [
                                             Expanded(child: WorldCard()),
-                                            NowPlayingBar(),
                                           ],
                                         ),
                                       ),
@@ -366,10 +405,10 @@ class WallDisplay extends StatelessWidget {
                               ),
                             ),
                             SizedBox(
-                              height: 100,
+                              height: 140,
                               child: Row(
                                 spacing: 12,
-                                children: [Expanded(child: DockBar()), ToolsDock()],
+                                children: [DockBar(), ToolsDock(), Expanded(child: NowPlayingBar())],
                               ),
                             ),
                             SizedBox(height: 76, child: SensorStrip()),
@@ -400,7 +439,7 @@ class TodayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Column(
-        spacing: 16,
-        children: [SizedBox(height: 220, child: HourlyStrip())],
-      );
+    spacing: 16,
+    children: [SizedBox(height: 220, child: HourlyStrip())],
+  );
 }
