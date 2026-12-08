@@ -14,7 +14,6 @@ import 'features/charge_control/charge_control_bloc.dart';
 import 'features/charge_control/charge_control_store.dart';
 import 'features/clock/clock_bloc.dart';
 import 'features/clock/view/clock_cards.dart';
-import 'features/controls/controls_bloc.dart';
 import 'features/device_battery/device_battery_bloc.dart';
 import 'features/device_battery/device_battery_store.dart';
 import 'features/device_battery/view/low_battery_banner.dart';
@@ -145,7 +144,6 @@ class SmartClockApp extends StatelessWidget {
         BlocProvider(create: (_) => AlarmsBloc()),
         BlocProvider(create: (_) => TimersBloc()),
         BlocProvider(create: (_) => TodoBloc()),
-        BlocProvider(create: (_) => ControlsBloc()),
         BlocProvider(
           create: (c) =>
               CalendarBloc(CalendarStore(c.read<SecretsStore>()))

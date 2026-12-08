@@ -16,7 +16,6 @@ import 'package:smart_clock/features/charge_control/charge_control_bloc.dart';
 import 'package:smart_clock/features/charge_control/charge_control_store.dart';
 import 'package:smart_clock/shared/secrets.dart';
 import 'package:smart_clock/features/clock/clock_bloc.dart';
-import 'package:smart_clock/features/controls/controls_bloc.dart';
 import 'package:smart_clock/features/device_battery/device_battery_bloc.dart';
 import 'package:smart_clock/features/device_battery/device_battery_store.dart';
 import 'package:smart_clock/features/diagnostics/diagnostics_bloc.dart';
@@ -85,7 +84,6 @@ void main() {
         BlocProvider(create: (_) => AlarmsBloc()),
         BlocProvider(create: (_) => TimersBloc()),
         BlocProvider(create: (_) => TodoBloc()),
-        BlocProvider(create: (_) => ControlsBloc()),
         BlocProvider(create: (_) => CalendarBloc(CalendarStore(SecretsStore(Directory.systemTemp.createTempSync())))..add(const CalendarRequested())),
         BlocProvider(create: (_) => MessagesBloc(MessagesStore(SecretsStore(Directory.systemTemp.createTempSync())))..add(const MessagesStarted())),
         BlocProvider(create: (_) => PanelBloc()),

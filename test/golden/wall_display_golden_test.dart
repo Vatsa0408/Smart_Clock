@@ -18,7 +18,6 @@ import 'package:smart_clock/features/calendar/calendar_bloc.dart';
 import 'package:smart_clock/features/calendar/calendar_store.dart';
 import 'package:smart_clock/features/clock/clock_bloc.dart';
 import 'package:smart_clock/features/clock/clock_store.dart';
-import 'package:smart_clock/features/controls/controls_bloc.dart';
 import 'package:smart_clock/features/charge_control/charge_control_bloc.dart';
 import 'package:smart_clock/features/charge_control/charge_control_store.dart';
 import 'package:smart_clock/features/device_battery/device_battery_bloc.dart';
@@ -39,6 +38,8 @@ import 'package:smart_clock/features/sensor/sensor_store.dart';
 import 'package:smart_clock/features/settings/settings_bloc.dart';
 import 'package:smart_clock/features/settings/settings_store.dart';
 import 'package:smart_clock/features/speaker/speaker_bloc.dart';
+import 'package:smart_clock/features/cast_devices/cast_devices_bloc.dart';
+import 'package:smart_clock/features/cast_devices/cast_devices_store.dart';
 import 'package:smart_clock/features/speaker/speaker_store.dart';
 import 'package:smart_clock/features/timers/timers_bloc.dart';
 import 'package:smart_clock/features/todo/todo_bloc.dart';
@@ -91,11 +92,11 @@ void main() {
           BlocProvider(create: (_) => WeatherBloc(const SampleWeatherStore())..add(const WeatherLocationsSet(47.7, 10.3, 12.9, 77.5))),
           BlocProvider(create: (_) => SensorBloc(const SampleSensorStore())),
           BlocProvider(create: (_) => SpeakerBloc(speaker)),
+          BlocProvider(create: (_) => CastDevicesBloc(_NoCast())),
           BlocProvider(create: (_) => DockBloc(const DockStore())),
           BlocProvider(create: (_) => AlarmsBloc()),
           BlocProvider(create: (_) => TimersBloc()),
           BlocProvider(create: (_) => TodoBloc()),
-          BlocProvider(create: (_) => ControlsBloc()),
           BlocProvider(create: (_) => CalendarBloc(CalendarStore(secrets))),
           BlocProvider(create: (_) => MessagesBloc(MessagesStore(secrets))),
           BlocProvider(create: (_) => PanelBloc()),
@@ -122,4 +123,9 @@ void main() {
       await expectLater(find.byType(WallDisplay), matchesGoldenFile('goldens/wall_page_$page.png'));
     });
   }
+}
+
+class _NoCast extends CastDevicesStore {
+  @override
+  Future<List<CastDevice>> scan({Duration window = const Duration(seconds: 6)}) async => const [];
 }

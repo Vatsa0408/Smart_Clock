@@ -20,7 +20,19 @@ class CastDevicesBloc extends Bloc<CastDevicesEvent, CastDevicesState> {
         emit(CastDevicesState(devices: state.devices));
       }
     }, transformer: (events, mapper) => events.where((_) => !state.scanning).asyncExpand(mapper));
+    on<CastVolumeSet>((e, emit) {
+      _update(emit, e.host, (d) => d.copyWith(volume: e.level)); // optimistic
+      _store.control(e.host, volume: e.level);
+    });
+    on<CastMuteToggled>((e, emit) {
+      final d = state.devices.firstWhere((d) => d.host == e.host);
+      _update(emit, e.host, (d) => d.copyWith(muted: !d.muted));
+      _store.control(e.host, muted: !d.muted);
+    });
   }
+
+  void _update(Emitter<CastDevicesState> emit, String host, CastDevice Function(CastDevice) f) => emit(
+      CastDevicesState(devices: [for (final d in state.devices) d.host == host ? f(d) : d], scanning: state.scanning));
 
   final CastDevicesStore _store;
 }
