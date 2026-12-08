@@ -1,0 +1,5 @@
+{"id":"o1","time":1760000000,"event":"open","topic":"t"}
+{"id":"k1","time":1760000030,"event":"keepalive","topic":"t"}
+
+{"id":"m1","time":1760000100,"event":"message","topic":"t","title":"Door","message":"Front door open","priority":4}
+{"id":"m2","time":1760000200,"event":"message","topic":"t","message":"Dinner is ready"}

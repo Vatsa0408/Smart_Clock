@@ -14,8 +14,6 @@ jobs:
           channel: stable
           flutter-version: 3.47.x
           cache: true
-      - name: Placeholder sensor config (real file is gitignored)
-        run: mkdir -p assets/config && echo '{}' > assets/config/sensors.json
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --exclude-tags golden # goldens are Windows-rendered; run locally

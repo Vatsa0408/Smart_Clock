@@ -11,13 +11,38 @@ part 'weather_event.dart';
 part 'weather_state.dart';
 
 class WeatherBloc extends HydratedBloc<WeatherEvent, WeatherState> {
-  WeatherBloc(this._store, {this.retryBase = const Duration(seconds: 30)}) : super(const WeatherState()) {
+  WeatherBloc(this._store, {this.retryBase = const Duration(seconds: 30)})
+    : super(const WeatherState()) {
+    on<WeatherLocationsSet>((e, emit) {
+      final loc = [e.homeLat, e.homeLon, e.worldLat, e.worldLon];
+      if (listEquals(loc, state.loc)) {
+        return; // same as the cache: keep it (startup case)
+      }
+      emit(
+        WeatherState(loc: loc),
+      ); // other city: the old numbers would be wrong
+      add(const WeatherRequested());
+    });
     on<WeatherRequested>((e, emit) async {
       _retry?.cancel();
+      final l = state.loc;
+      if (l == null) return;
       try {
-        final (local, bangalore) = await (_store.local(), _store.bangalore()).wait;
+        final (local, world) = await (
+          _store.fetch(l[0], l[1], detail: true),
+          _store.fetch(l[2], l[3], detail: true),
+        ).wait;
         _failures = 0;
-        emit(WeatherState(local: local, bangalore: bangalore, fetchedAt: DateTime.now()));
+        // A place change during the fetch makes these numbers stale: its own request follows.
+        if (!listEquals(l, state.loc)) return;
+        emit(
+          WeatherState(
+            local: local,
+            world: world,
+            loc: l,
+            fetchedAt: DateTime.now(),
+          ),
+        );
       } catch (err) {
         debugPrint('Weather refresh failed: $err'); // -> diagnostics log
         emit(state.copyWith(error: true)); // keep the last good data
@@ -26,7 +51,10 @@ class WeatherBloc extends HydratedBloc<WeatherEvent, WeatherState> {
         });
       }
     });
-    _refresh = Timer.periodic(const Duration(minutes: 30), (_) => add(const WeatherRequested()));
+    _refresh = Timer.periodic(
+      const Duration(minutes: 30),
+      (_) => add(const WeatherRequested()),
+    );
   }
 
   final WeatherStore _store;
@@ -51,7 +79,11 @@ class WeatherBloc extends HydratedBloc<WeatherEvent, WeatherState> {
     try {
       return WeatherState(
         local: Weather.fromJson(json['local'] as Map<String, dynamic>),
-        bangalore: Weather.fromJson(json['bangalore'] as Map<String, dynamic>),
+        world: Weather.fromJson(json['world'] as Map<String, dynamic>),
+        loc: (json['loc'] as List)
+            .cast<num>()
+            .map((n) => n.toDouble())
+            .toList(),
         fetchedAt: DateTime.tryParse(json['at'] as String? ?? ''),
       );
     } catch (_) {
@@ -61,11 +93,12 @@ class WeatherBloc extends HydratedBloc<WeatherEvent, WeatherState> {
 
   @override
   Map<String, dynamic>? toJson(WeatherState state) => switch (state) {
-        WeatherState(:final local?, :final bangalore?) => {
-            'local': local.toJson(),
-            'bangalore': bangalore.toJson(),
-            'at': state.fetchedAt?.toIso8601String(),
-          },
-        _ => null,
-      };
+    WeatherState(:final local?, :final world?, :final loc?) => {
+      'local': local.toJson(),
+      'world': world.toJson(),
+      'loc': loc,
+      'at': state.fetchedAt?.toIso8601String(),
+    },
+    _ => null,
+  };
 }

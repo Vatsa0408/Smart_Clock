@@ -60,6 +60,21 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_clock/dock").setMethodCallHandler { call, result ->
+            if (call.method != "icon") return@setMethodCallHandler result.notImplemented()
+            try {
+                val d = packageManager.getApplicationIcon(call.arguments as String)
+                val bmp = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(bmp)
+                d.setBounds(0, 0, 192, 192)
+                d.draw(c)
+                val out = ByteArrayOutputStream()
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                result.success(out.toByteArray())
+            } catch (e: Exception) {
+                result.success(null) // not installed: Dart shows the fallback icon
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_clock/display").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setBrightness" -> {
@@ -196,6 +211,8 @@ class MainActivity : FlutterActivity() {
         return mapOf(
             "level" to if (level >= 0 && scale > 0) level * 100 / scale else null,
             "isCharging" to (i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING),
+            // A full, plugged tablet reports STATUS_FULL, not CHARGING, so "plugged" is its own flag.
+            "plugged" to ((i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             "tempC" to if (temp == Int.MIN_VALUE) null else temp / 10.0,
             "plugged" to ((i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             // CURRENT_NOW is microamps on Samsung; positive = charging. null when unsupported.

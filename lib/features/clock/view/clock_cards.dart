@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/ui.dart';
+import '../../settings/settings_bloc.dart';
 import '../../device_battery/view/battery_row.dart';
 import '../../settings/view/settings_entry.dart';
 import '../../weather/view/weather_row.dart';
 import '../clock_bloc.dart';
-import 'glance_chips.dart';
 
 const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _months = [
@@ -157,8 +157,7 @@ class LocalCard extends StatelessWidget {
                 const _SecondsBar(),
               ],
             ),
-            const GlanceChips(),
-            const WeatherRow(bangalore: false),
+            const WeatherRow(world: false),
           ],
         ),
       ),
@@ -202,11 +201,12 @@ class _SecondsBar extends StatelessWidget {
       );
 }
 
-class IndiaCard extends StatelessWidget {
-  const IndiaCard({super.key});
+class WorldCard extends StatelessWidget {
+  const WorldCard({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final (label, zone) = context.select((SettingsBloc b) => (b.state.worldLabel, b.state.worldZone));
     return _ClockCard(
       color: const Color(0xFF633B48),
       blobs: const [Color(0xFF6A4150), Color(0xFF684050)],
@@ -241,10 +241,10 @@ class IndiaCard extends StatelessWidget {
             ],
           ),
           BlocBuilder<ClockBloc, ClockState>(
-            buildWhen: (a, b) =>
-                a.india.minute != b.india.minute || a.india.hour != b.india.hour || a.hour24 != b.hour24,
+            buildWhen: (a, b) => a.now.minute != b.now.minute || a.now.hour != b.now.hour || a.hour24 != b.hour24,
             builder: (_, s) {
-              final (hh, mm, ap) = _format(s.india, s.hour24);
+              final w = zoned(s.now, zone);
+              final (hh, mm, ap) = _format(w, s.hour24);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -259,12 +259,12 @@ class IndiaCard extends StatelessWidget {
                     gap: 12,
                   ),
                   const SizedBox(height: 12),
-                  Text('IST · ${s.indiaOffset}', style: flex(22, 500, const Color(0xFFEFB8C8))),
+                  Text('${w.timeZoneName} · ${offsetLabel(s.now, w)}', style: flex(22, 500, const Color(0xFFEFB8C8))),
                 ],
               );
             },
           ),
-          const WeatherRow(bangalore: true),
+          const WeatherRow(world: true),
         ],
       ),
     );

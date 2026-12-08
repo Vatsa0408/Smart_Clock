@@ -7,8 +7,8 @@ import 'package:smart_clock/features/device_battery/device_battery_store.dart';
 
 class _MockStore extends Mock implements DeviceBatteryStore {}
 
-BatterySample _s(int level, {bool charging = false, double? t, bool hot = false}) =>
-    (level: level, charging: charging, plugged: charging, currentMa: null, tempC: t, healthOverheat: hot);
+BatterySample _s(int level, {bool charging = false, bool? plugged, double? t, bool hot = false}) =>
+    (level: level, charging: charging, plugged: plugged ?? charging, currentMa: null, tempC: t, healthOverheat: hot);
 
 void main() {
   late _MockStore store;
@@ -99,5 +99,51 @@ void main() {
     await push(_s(10, charging: true));
     seen.add(bloc.state.low);
     expect(seen, [true, true, false, false]);
+  });
+
+  group('battery care', () {
+    var clock = DateTime(2026, 1, 1, 8);
+    Future<void> startCare(BatterySample first) async {
+      clock = DateTime(2026, 1, 1, 8);
+      when(() => store.read()).thenAnswer((_) async => first);
+      bloc = DeviceBatteryBloc(store, now: () => clock)..add(const DeviceBatteryRequested());
+      await pumpEventQueue();
+    }
+
+    Future<void> after(Duration d, BatterySample s) async {
+      clock = clock.add(d);
+      await push(s);
+    }
+
+    test('plugged 96 %: no care at 23 h, care and one chime at 24 h; startup sample never chimes', () async {
+      await startCare(_s(96, plugged: true));
+      expect(bloc.state.fullSince, clock);
+      await after(const Duration(hours: 23), _s(96, plugged: true));
+      expect(bloc.state.care, isFalse);
+      await after(const Duration(hours: 1), _s(96, plugged: true));
+      expect(bloc.state.care, isTrue);
+      await after(const Duration(minutes: 5), _s(97, plugged: true));
+      verify(() => store.playSound('battery_care')).called(1);
+    });
+
+    test('92 % keeps the count, 89 % or unplugging clears it', () async {
+      await startCare(_s(96, plugged: true));
+      await after(const Duration(hours: 25), _s(92, plugged: true));
+      expect(bloc.state.care, isTrue);
+      await after(const Duration(minutes: 1), _s(89, plugged: true));
+      expect(bloc.state.care, isFalse);
+      expect(bloc.state.fullSince, isNull);
+      await after(const Duration(minutes: 1), _s(96, plugged: true));
+      await after(const Duration(hours: 25), _s(96));
+      expect(bloc.state.care, isFalse);
+    });
+
+    test('night: care shows without a chime', () async {
+      await startCare(_s(96, plugged: true));
+      bloc.add(const DeviceBatteryNightChanged(true));
+      await after(const Duration(hours: 25), _s(96, plugged: true));
+      expect(bloc.state.care, isTrue);
+      verifyNever(() => store.playSound('battery_care'));
+    });
   });
 }

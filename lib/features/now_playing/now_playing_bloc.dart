@@ -13,7 +13,9 @@ class NowPlayingBloc extends Bloc<NowPlayingEvent, NowPlayingState> {
     on<NowPlayingStarted>(
       (e, emit) => emit.forEach<Map<Object?, Object?>>(
         _store.watch(),
-        onData: (m) => state.merge(m), // a lambda: a `state.merge` tear-off would capture the first state
+        onData: (m) => state.merge(
+          m,
+        ), // a lambda: a `state.merge` tear-off would capture the first state
         onError: (err, _) {
           debugPrint('Now playing failed: $err');
           return state;
@@ -21,6 +23,10 @@ class NowPlayingBloc extends Bloc<NowPlayingEvent, NowPlayingState> {
       ),
     );
     on<NowPlayingTransportPressed>((e, _) => _store.transport(e.action));
+    on<NowPlayingOpenRequested>((e, _) {
+      final pkg = state.pkg;
+      if (pkg != null) return _store.openApp(pkg);
+    });
     on<NowPlayingAccessRequested>((e, _) => _store.openAccessSettings());
   }
 

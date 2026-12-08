@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../../shared/sound.dart' as shared;
+
 typedef BatterySample = ({int? level, bool charging, bool plugged, int? currentMa, double? tempC, bool healthOverheat});
 
 /// Owns the `smart_clock/battery` channel (Android only).
@@ -20,9 +22,7 @@ class DeviceBatteryStore {
       ? _parse(await _ch.invokeMapMethod<String, Object?>('getBattery') ?? const {})
       : null;
 
-  Future<void> playSound(String type) async {
-    if (Platform.isAndroid) await _ch.invokeMethod<void>('playSound', type);
-  }
+  Future<void> playSound(String type) => shared.playSound(type);
 
   Future<void> _onCall(MethodCall c) async {
     if (c.method == 'onBatteryChanged') _updates.add(_parse((c.arguments as Map).cast()));

@@ -5,6 +5,6 @@ import 'package:smart_clock/features/dock/dock_store.dart';
 void main() {
   test('dock lists Spotify right after YouTube Music', () {
     final labels = DockBloc(const DockStore()).state.apps.map((a) => a.label);
-    expect(labels, ['YouTube Music', 'Spotify', 'Google Home', 'Xiaomi Home']);
+    expect(labels, ['YouTube Music', 'Spotify', 'Google Home']);
   });
 }

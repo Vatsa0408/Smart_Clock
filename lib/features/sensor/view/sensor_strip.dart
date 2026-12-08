@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/ui.dart';
 import '../../clock/clock_bloc.dart';
+import '../../settings/settings_bloc.dart';
 import '../sensor_bloc.dart';
 import '../sensor_store.dart';
 
@@ -46,8 +47,10 @@ class _RoomCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stale = age == null || age! >= _staleAfter;
-    final t = room.temperature;
-    final h = room.humidity;
+    final (dT, dH) = context.select((SettingsBloc b) => b.state.offsetFor(room.name));
+    final f = context.select((SettingsBloc b) => b.state.fahrenheit);
+    final t = room.temperature == null ? null : room.temperature! + dT;
+    final h = room.humidity == null ? null : (room.humidity! + dH).clamp(0, 100).toDouble();
     final value = flex(30, 600, Colors.white, em: -.02, height: 1, tabular: true);
 
     return Container(
@@ -60,7 +63,23 @@ class _RoomCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(stale && age != null ? '${room.name} · ${ageLabel(age!)}' : room.name, style: flex(17, 600, const Color(0xFFCAC4D0), height: 1), overflow: TextOverflow.ellipsis),
+          Row(
+            children: [
+              Flexible(
+                child: Text(stale && age != null ? '${room.name} · ${ageLabel(age!)}' : room.name, style: flex(17, 600, const Color(0xFFCAC4D0), height: 1), overflow: TextOverflow.ellipsis),
+              ),
+              if (room.lowBattery)
+                const Padding(
+                  padding: EdgeInsets.only(left: 6),
+                  child: Icon(Icons.battery_alert, size: 18, color: Color(0xFFF44336), semanticLabel: 'Sensor battery low'),
+                ),
+              if (h != null && needsVentilation(h))
+                const Padding(
+                  padding: EdgeInsets.only(left: 6),
+                  child: Icon(Icons.water_drop, size: 16, color: Color(0xFF90CAF9), semanticLabel: 'Ventilate'),
+                ),
+            ],
+          ),
           const SizedBox(height: 6),
           Opacity(
             opacity: stale ? .45 : 1,
@@ -73,7 +92,7 @@ class _RoomCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(t == null ? '--°C' : '${t.toStringAsFixed(1)}°C', style: value),
+              Text(t == null ? '--°${f ? 'F' : 'C'}' : fmtTemp(t, f), style: value),
               const SizedBox(width: 32), // design: 10 px gap + 12 px spacer + 10 px gap
               Loop(
                 builder: (_, s) => Transform.translate(

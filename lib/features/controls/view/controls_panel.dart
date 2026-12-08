@@ -2,80 +2,51 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/ui.dart';
-import '../controls_bloc.dart';
-import '../controls_store.dart';
+import '../../cast_devices/cast_devices_bloc.dart';
 
-/// Scenes and device switches (placeholder data, see controls_store.dart).
+/// Quick controls: every Google Home / Cast device on the LAN with mute and volume.
 class ControlsPanel extends StatelessWidget {
   const ControlsPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final bloc = context.read<ControlsBloc>();
-    final s = context.watch<ControlsBloc>().state;
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SectionLabel('Scenes'),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              for (final (i, sc) in Scene.values.indexed) ...[
-                if (i > 0) const SizedBox(width: 14),
-                Expanded(
-                  child: Btn(
-                    onTap: () => bloc.add(SceneSelected(sc)),
-                    bg: s.scene == sc ? kPrimary : kSecondary,
-                    fg: s.scene == sc ? kOnPrimary : kOnSecondary,
-                    size: 26,
-                    height: 100,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [Icon(sceneInfo[sc]!.$2, size: 38), const SizedBox(width: 16), Text(sceneInfo[sc]!.$1)],
-                    ),
-                  ),
+    final bloc = context.read<CastDevicesBloc>();
+    final s = context.watch<CastDevicesBloc>().state;
+    if (s.devices.isEmpty) {
+      return Center(child: Text(s.scanning ? 'Searching...' : 'No Google Home devices found', style: flex(24, 500, kOutline)));
+    }
+    return ListView(
+      children: [
+        for (final d in s.devices)
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+            decoration: BoxDecoration(color: kSurfaceHi, borderRadius: BorderRadius.circular(40)),
+            child: Row(children: [
+              Expanded(
+                flex: 2,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(d.name, style: flex(25, 600, kText, height: 1.1), overflow: TextOverflow.ellipsis),
+                  Text(d.model, style: flex(18, 500, kMuted), overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              Expanded(
+                flex: 3,
+                child: Slider(
+                  value: (d.volume ?? 0).clamp(0.0, 1.0),
+                  divisions: 20,
+                  onChanged: d.volume == null ? null : (v) => bloc.add(CastVolumeSet(d.host, v)),
                 ),
-              ],
-            ],
+              ),
+              IconButton(
+                tooltip: d.muted ? 'Unmute ${d.name}' : 'Mute ${d.name}',
+                iconSize: 36,
+                icon: Icon(d.muted ? Icons.volume_off : Icons.volume_up),
+                onPressed: d.volume == null ? null : () => bloc.add(CastMuteToggled(d.host)),
+              ),
+            ]),
           ),
-          const SectionLabel('Devices', top: 10),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              for (final (i, d) in Device.values.indexed) ...[
-                if (i > 0) const SizedBox(width: 14),
-                Expanded(
-                  child: Btn(
-                    onTap: () => bloc.add(DeviceToggled(d)),
-                    bg: s.on.contains(d) ? kPrimary : kSurfaceHi,
-                    fg: s.on.contains(d) ? kOnPrimary : kText,
-                    radius: 40,
-                    height: 176,
-                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
-                    semantics: deviceInfo[d]!.$1,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(deviceInfo[d]!.$2, size: 44),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(deviceInfo[d]!.$1, style: flex(25, 600, s.on.contains(d) ? kOnPrimary : kText, height: 1.1)),
-                            const SizedBox(height: 6),
-                            Text(s.on.contains(d) ? 'On' : 'Off', style: flex(19, 500, s.on.contains(d) ? kOnPrimary : kText)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
