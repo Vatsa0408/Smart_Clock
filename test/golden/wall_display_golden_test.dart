@@ -40,6 +40,7 @@ import 'package:smart_clock/features/settings/settings_store.dart';
 import 'package:smart_clock/features/speaker/speaker_bloc.dart';
 import 'package:smart_clock/features/cast_devices/cast_devices_bloc.dart';
 import 'package:smart_clock/features/cast_devices/cast_devices_store.dart';
+import 'package:smart_clock/features/smart_plug/smart_plug_bloc.dart';
 import 'package:smart_clock/features/speaker/speaker_store.dart';
 import 'package:smart_clock/features/timers/timers_bloc.dart';
 import 'package:smart_clock/features/todo/todo_bloc.dart';
@@ -93,6 +94,7 @@ void main() {
           BlocProvider(create: (_) => SensorBloc(const SampleSensorStore())),
           BlocProvider(create: (_) => SpeakerBloc(speaker)),
           BlocProvider(create: (_) => CastDevicesBloc(_NoCast())),
+          BlocProvider(create: (_) => SmartPlugBloc(_NoPlugs(), poll: const Duration(hours: 1))),
           BlocProvider(create: (_) => DockBloc(const DockStore())),
           BlocProvider(create: (_) => AlarmsBloc()),
           BlocProvider(create: (_) => TimersBloc()),
@@ -123,6 +125,12 @@ void main() {
       await expectLater(find.byType(WallDisplay), matchesGoldenFile('goldens/wall_page_$page.png'));
     });
   }
+}
+
+class _NoPlugs extends TuyaPlugStore {
+  _NoPlugs() : super(SecretsStore(Directory.systemTemp));
+  @override
+  Future<List<PlugConfig>> configs() async => const [];
 }
 
 class _NoCast extends CastDevicesStore {

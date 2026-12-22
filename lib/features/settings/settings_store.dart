@@ -30,7 +30,7 @@ class SettingsStore {
 
     /// Which secrets exist (booleans only, for the phone form's badges).
   Future<Map<String, bool>> secretStatus() async => {
-    for (final k in const ['sensors', 'ics_url', 'ntfy_url', 'ntfy_token']) k: await _secrets?.has(k) ?? false,
+    for (final k in const ['sensors', 'ics_url', 'ntfy_url', 'ntfy_token', 'tuya_plugs']) k: await _secrets?.has(k) ?? false,
   };
 
   /// Writes validated secrets; `sensors` is merged with the stored rooms.
@@ -60,11 +60,11 @@ class SettingsStore {
           res.headers.set('Cache-Control', 'no-store');
           res.write(configFormHtml.replaceFirst('__STATUS__', jsonEncode(await status())));
         } else if (r.method == 'POST' && r.uri.path == '/') {
-          if (r.contentLength > 16 * 1024) {
+          if (r.contentLength > 64 * 1024) {
             res.statusCode = 413;
           } else {
             final body = await utf8.decoder.bind(r).join();
-            if (body.length > 16 * 1024) {
+            if (body.length > 64 * 1024) {
               res.statusCode = 413;
             } else {
               final errors = await apply(jsonDecode(body) as Map<String, dynamic>);

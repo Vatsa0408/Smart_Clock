@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../sensor/sensor_store.dart' show isBindkey, isMac, roomNames;
+import '../smart_plug/smart_plug_store.dart' show configToJson, parsePlugConfigs;
 
 /// Whitelisted keys -> validated secrets. Unknown keys and empty strings are ignored.
 /// All-or-nothing: any error returns no secrets. `sensors` is merged with the stored rooms by the store.
@@ -26,6 +27,14 @@ import '../sensor/sensor_store.dart' show isBindkey, isMac, roomNames;
       errors.add('$k: must be https');
     }
   }
+  final tp = '${f['tuya_plugs'] ?? ''}'.trim();
+  if (tp.isNotEmpty) {
+    try {
+      secrets['tuya_plugs'] = [for (final c in parsePlugConfigs(tp)) configToJson(c)];
+    } on FormatException catch (e) {
+      errors.add('Smart plugs: ${e.message}');
+    }
+  }
   final tok = '${f['ntfy_token'] ?? ''}'.trim();
   if (tok.isNotEmpty) secrets['ntfy_token'] = tok;
   final host = '${f['speaker_host'] ?? ''}'.trim();
@@ -49,10 +58,11 @@ const F=[['mac0','Living Room MAC','sensors'],['key0','Living Room bindkey','sen
 ['mac1','Bedroom MAC','sensors'],['key1','Bedroom bindkey','sensors'],
 ['mac2','Bathroom MAC','sensors'],['key2','Bathroom bindkey','sensors'],
 ['ics_url','Calendar iCal URL','ics_url'],['ntfy_url','ntfy topic URL','ntfy_url'],
-['ntfy_token','ntfy token','ntfy_token'],['speaker_host','Speaker IPv4','']];
+['ntfy_token','ntfy token','ntfy_token'],['speaker_host','Speaker IPv4',''],
+['tuya_plugs','Smart plugs (paste tinytuya devices.json)','tuya_plugs']];
 const f=document.getElementById('f');
 for(const [n,l,s] of F){const b=s?(st[s]?' <small>(set)</small>':' <small>(not set)</small>'):'';
-f.insertAdjacentHTML('beforeend','<label>'+l+b+'<input name="'+n+'" autocomplete="off"></label>');}
+f.insertAdjacentHTML('beforeend','<label>'+l+b+(n=='tuya_plugs'?'<textarea name="'+n+'" rows="6" autocomplete="off" style="width:100%;box-sizing:border-box"></textarea>':'<input name="'+n+'" autocomplete="off">')+'</label>');}
 f.insertAdjacentHTML('beforeend','<button>Save</button>');
 f.onsubmit=async e=>{e.preventDefault();const d={};new FormData(f).forEach((v,k)=>d[k]=v);
 const r=await fetch('/?t='+encodeURIComponent(t),{method:'POST',body:JSON.stringify(d)});

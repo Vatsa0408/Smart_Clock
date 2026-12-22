@@ -36,6 +36,15 @@ void main() {
     expect(v.secrets, isEmpty);
   });
 
+  test('tuya_plugs: valid list becomes secrets, invalid is an error with no secrets', () {
+    final ok = validateConfig({'tuya_plugs': '[{"name":"Lamp","id":"bf01","key":"0123456789abcdef","ip":"10.0.0.2"}]'});
+    expect(ok.errors, isEmpty);
+    expect((ok.secrets['tuya_plugs'] as List).single, containsPair('id', 'bf01'));
+    final bad = validateConfig({'tuya_plugs': '[{"name":"x","id":"a"}]', 'ntfy_token': 'tk'});
+    expect(bad.errors.single, startsWith('Smart plugs:'));
+    expect(bad.secrets, isEmpty);
+  });
+
   test('tokenOk', () {
     expect(tokenOk('abc', 'abc'), isTrue);
     expect(tokenOk('abc', 'abd'), isFalse);
@@ -67,7 +76,7 @@ void main() {
     final (code, html) = await go('GET', base.replace(queryParameters: {'t': 'tok'}));
     expect(code, 200);
     expect(html, contains('{"ntfy_url":true}'));
-    expect((await go('POST', base.replace(queryParameters: {'t': 'tok'}), 'x' * 20000)).$1, 413);
+    expect((await go('POST', base.replace(queryParameters: {'t': 'tok'}), 'x' * 70000)).$1, 413);
     expect((await go('GET', base.replace(path: '/x', queryParameters: {'t': 'tok'}))).$1, 404);
     expect((await go('POST', base.replace(queryParameters: {'t': 'tok'}), '{}')).$1, 200);
     expect(applied, 1);

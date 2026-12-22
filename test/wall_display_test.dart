@@ -12,6 +12,7 @@ import 'package:smart_clock/features/calendar/calendar_bloc.dart';
 import 'package:smart_clock/features/calendar/calendar_store.dart';
 import 'package:smart_clock/features/cast_devices/cast_devices_bloc.dart';
 import 'package:smart_clock/features/cast_devices/cast_devices_store.dart';
+import 'package:smart_clock/features/smart_plug/smart_plug_bloc.dart';
 import 'package:smart_clock/features/charge_control/charge_control_bloc.dart';
 import 'package:smart_clock/features/charge_control/charge_control_store.dart';
 import 'package:smart_clock/shared/secrets.dart';
@@ -45,6 +46,12 @@ import 'package:smart_clock/main.dart';
 import 'package:timezone/data/latest_10y.dart' as tzdata;
 
 class _MockStorage extends Mock implements Storage {}
+
+class _NoPlugs extends TuyaPlugStore {
+  _NoPlugs() : super(SecretsStore(Directory.systemTemp));
+  @override
+  Future<List<PlugConfig>> configs() async => const [];
+}
 
 class _NoCast extends CastDevicesStore {
   @override
@@ -80,6 +87,7 @@ void main() {
         BlocProvider(create: (_) => SensorBloc(const SampleSensorStore())),
         BlocProvider(create: (_) => SpeakerBloc(speaker)),
         BlocProvider(create: (_) => CastDevicesBloc(_NoCast())),
+        BlocProvider(create: (_) => SmartPlugBloc(_NoPlugs(), poll: const Duration(hours: 1))),
         BlocProvider(create: (_) => DockBloc(const DockStore())),
         BlocProvider(create: (_) => AlarmsBloc()),
         BlocProvider(create: (_) => TimersBloc()),
