@@ -26,7 +26,7 @@ final class CastDevice extends Equatable {
 }
 
 /// Every Google Cast device on the LAN (Nest/Home speakers, displays, Chromecasts, Cast TVs) via mDNS.
-/// ponytail: lights/plugs/thermostats live behind the cloud Home Graph API (OAuth), not discoverable locally.
+/// Smart plugs are not Cast devices: they use the Tuya LAN protocol (see features/smart_plug). Lights/thermostats are not covered.
 class CastDevicesStore {
   Future<List<CastDevice>> scan({Duration window = const Duration(seconds: 6)}) async {
     final d = BonsoirDiscovery(type: '_googlecast._tcp');

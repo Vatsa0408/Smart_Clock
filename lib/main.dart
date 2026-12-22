@@ -39,6 +39,7 @@ import 'features/sensor/sensor_bloc.dart';
 import 'features/settings/settings_bloc.dart';
 import 'features/cast_devices/cast_devices_bloc.dart';
 import 'features/cast_devices/cast_devices_store.dart';
+import 'features/smart_plug/smart_plug_bloc.dart';
 import 'features/speaker/speaker_bloc.dart';
 import 'features/speaker/speaker_store.dart';
 import 'features/settings/settings_store.dart';
@@ -139,6 +140,11 @@ class SmartClockApp extends StatelessWidget {
         BlocProvider(
           create: (_) =>
               CastDevicesBloc(CastDevicesStore())..add(const CastDevicesScanned()),
+        ),
+        BlocProvider(
+          create: (c) =>
+              SmartPlugBloc(TuyaPlugStore(c.read<SecretsStore>()))
+                ..add(const SmartPlugStarted()),
         ),
         BlocProvider(create: (_) => DockBloc(const DockStore())),
         BlocProvider(create: (_) => AlarmsBloc()),
@@ -297,6 +303,10 @@ class SmartClockApp extends StatelessWidget {
                     c.read<CalendarBloc>().add(const CalendarRequested());
                   case 'ntfy_url' || 'ntfy_token':
                     c.read<MessagesBloc>().add(const MessagesStarted());
+                  case 'tuya_plugs':
+                    c.read<SmartPlugBloc>()
+                      ..add(const SmartPlugStarted())
+                      ..add(const SmartPlugScanned());
                   case _ when k.startsWith('speaker_host:'):
                     c.read<SpeakerBloc>().add(SpeakerHostSet(k.substring(13)));
                 }

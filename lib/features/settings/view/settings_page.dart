@@ -11,6 +11,7 @@ import '../../diagnostics/diagnostics_bloc.dart';
 import '../../messages/messages_bloc.dart';
 import '../../now_playing/now_playing_bloc.dart';
 import '../../sensor/sensor_bloc.dart';
+import '../../smart_plug/view/smart_plug_settings.dart';
 import '../../sensor/sensor_store.dart';
 import '../settings_bloc.dart';
 import 'place_picker.dart';
@@ -252,6 +253,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
+              const _Header('Smart plugs'),
+              const SmartPlugSettings(),
               const _Header('Configure from phone'),
               ListTile(
                 title: Text(s.configUrl.isEmpty ? 'Start (phone must be on the same Wi-Fi)' : s.configUrl),
